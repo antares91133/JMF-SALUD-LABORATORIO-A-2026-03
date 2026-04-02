@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evolución de laboratorio — Jesús Martín Frade</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #FAF9F6;
+    --bg-card: #FFFFFF;
+    --bg-subtle: #F3F1EC;
+    --text: #1C1917;
+    --text-secondary: #78716C;
+    --text-tertiary: #A8A29E;
+    --border: #E7E5E4;
+    --accent: #2563EB;
+    --good: #059669;
+    --good-bg: #ECFDF5;
+    --warn: #D97706;
+    --warn-bg: #FFFBEB;
+    --bad: #DC2626;
+    --bad-bg: #FEF2F2;
+    --purple: #7C3AED;
+    --blue: #2563EB;
+    --teal: #0D9488;
+    --coral: #EA580C;
+    --amber: #D97706;
+    --pink: #DB2777;
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 32px;
+  }
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .header h1 {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .header .subtitle {
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+  }
+  .patient-info {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 16px;
+  }
+  .patient-info span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .patient-info .dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+  }
+  .print-date {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    background: var(--bg-subtle);
+    padding: 6px 14px;
+    border-radius: 20px;
+    white-space: nowrap;
+    align-self: center;
+  }
+
+  /* Metric cards */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+  .metric-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+  }
+  .metric-card.good::before { background: var(--good); }
+  .metric-card.warn::before { background: var(--warn); }
+  .metric-card.bad::before { background: var(--bad); }
+  .metric-label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-tertiary);
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .metric-card.good .metric-value { color: var(--good); }
+  .metric-card.warn .metric-value { color: var(--warn); }
+  .metric-card.bad .metric-value { color: var(--bad); }
+  .metric-change {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+  .metric-arrow { font-size: 10px; }
+  .metric-arrow.down { color: var(--good); }
+  .metric-arrow.up-bad { color: var(--bad); }
+  .metric-arrow.up-good { color: var(--good); }
+
+  /* Section */
+  .section {
+    margin-bottom: 48px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .section-header h2 {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .section-header .line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .section-header .badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+  .badge-good { background: var(--good-bg); color: var(--good); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+  .badge-bad { background: var(--bad-bg); color: var(--bad); }
+
+  /* Chart containers */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+  .chart-legend span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chart-legend i {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .chart-wrap {
+    position: relative;
+    height: 220px;
+  }
+
+  /* Data table */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .data-table thead th {
+    text-align: left;
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-tertiary);
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .data-table tbody tr:last-child td { border-bottom: none; }
+  .data-table .exam-name {
+    font-weight: 500;
+    color: var(--text);
+  }
+  .data-table .flag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .flag-h { background: var(--bad-bg); color: var(--bad); }
+  .flag-l { background: var(--warn-bg); color: var(--warn); }
+  .flag-n { background: var(--good-bg); color: var(--good); }
+
+  /* Diagnosis section */
+  .diagnosis {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-top: 12px;
+  }
+  .diagnosis h3 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .diagnosis p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    line-height: 1.7;
+  }
+  .diagnosis strong { color: var(--text); font-weight: 500; }
+  .finding {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .finding:last-child { border-bottom: none; }
+  .finding-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .finding-icon.good { background: var(--good-bg); color: var(--good); }
+  .finding-icon.warn { background: var(--warn-bg); color: var(--warn); }
+  .finding-icon.bad { background: var(--bad-bg); color: var(--bad); }
+  .finding-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+  .finding-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .disclaimer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 680px) {
+    .chart-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 24px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .page { padding: 24px 16px 60px; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .chart-card, .metric-card, .diagnosis { box-shadow: none; border: 1px solid #ddd; }
+    .page { max-width: 100%; padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>Evolución de laboratorio</h1>
+        <p class="subtitle">Seguimiento longitudinal — 5 análisis</p>
+      </div>
+      <div class="print-date">Generado: 31/03/2026</div>
+    </div>
+    <div class="patient-info">
+      <span><strong>Jesús Martín Frade</strong></span>
+      <span><span class="dot"></span> DNI 94.687.541</span>
+      <span><span class="dot"></span> 54 años, masculino</span>
+      <span><span class="dot"></span> Período: Oct 2024 — Mar 2026</span>
+    </div>
+  </div>
+
+  <!-- METRICS RESUMEN ÚLTIMO ANÁLISIS (Mar 2026) -->
+  <div class="metrics">
+    <div class="metric-card good">
+      <div class="metric-label">Glucemia</div>
+      <div class="metric-value">98</div>
+      <div class="metric-change"><span class="metric-arrow down">▼</span> 117 → 98 mg/dl</div>
+    </div>
+    <div class="metric-card good">
+      <div class="metric-label">HbA1c</div>
+      <div class="metric-value">5.3%</div>
+      <div class="metric-change"><span class="metric-arrow down">▼</span> 5.9 → 5.3%</div>
+    </div>
+    <div class="metric-card good">
+      <div class="metric-label">Insulina</div>
+      <div class="metric-value">5.8</div>
+      <div class="metric-change"><span class="metric-arrow down">▼</span> 25.8 → 5.8 uUI/ml</div>
+    </div>
+    <div class="metric-card good">
+      <div class="metric-label">GPT (ALT)</div>
+      <div class="metric-value">26</div>
+      <div class="metric-change"><span class="metric-arrow down">▼</span> 117 → 26 UI/l</div>
+    </div>
+    <div class="metric-card warn">
+      <div class="metric-label">HDL</div>
+      <div class="metric-value">40</div>
+      <div class="metric-change"><span class="metric-arrow up-good">▲</span> 33 → 40 mg/dl</div>
+    </div>
+    <div class="metric-card warn">
+      <div class="metric-label">LDL</div>
+      <div class="metric-value">136</div>
+      <div class="metric-change"><span class="metric-arrow up-bad">▲</span> 108 → 136 mg/dl</div>
+    </div>
+  </div>
+
+  <!-- METABOLISMO GLUCÍDICO -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Metabolismo glucídico</h2>
+      <span class="line"></span>
+      <span class="badge badge-good">Mejoría significativa</span>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Glucemia en ayunas</div>
+        <div class="chart-legend">
+          <span><i style="background:#2563EB"></i> Glucemia (mg/dl)</span>
+          <span style="font-style: italic;">Ref: 74–100</span>
+        </div>
+        <div class="chart-wrap"><canvas id="c-glucemia"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Hemoglobina glicosilada (HbA1c)</div>
+        <div class="chart-legend">
+          <span><i style="background:#059669"></i> HbA1c (%)</span>
+          <span style="font-style: italic;">Ref: 4.8–5.9%</span>
+        </div>
+        <div class="chart-wrap"><canvas id="c-hba1c"></canvas></div>
+      </div>
+      <div class="chart-card full">
+        <div class="chart-title">Insulina basal e índice HOMA</div>
+        <div class="chart-legend">
+          <span><i style="background:#EA580C"></i> Insulina (uUI/ml)</span>
+          <span><i style="background:#7C3AED"></i> HOMA</span>
+          <span style="font-style: italic;">Ref insulina: 2–14.5 · HOMA &lt;1 normal, &gt;3.5 IR</span>
+        </div>
+        <div class="chart-wrap"><canvas id="c-insulina"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFIL LIPÍDICO -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Perfil lipídico</h2>
+      <span class="line"></span>
+      <span class="badge badge-warn">Mejoría parcial</span>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Colesterol total, LDL y HDL</div>
+        <div class="chart-legend">
+          <span><i style="background:#7C3AED"></i> Total</span>
+          <span><i style="background:#2563EB"></i> LDL</span>
+          <span><i style="background:#059669"></i> HDL</span>
+        </div>
+        <div class="chart-wrap"><canvas id="c-colesterol"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Triglicéridos</div>
+        <div class="chart-legend">
+          <span><i style="background:#D97706"></i> Triglicéridos (mg/dl)</span>
+          <span style="font-style: italic;">Deseable: &lt;150</span>
+        </div>
+        <div class="chart-wrap"><canvas id="c-tg"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FUNCIÓN HEPÁTICA -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Función hepática</h2>
+      <span class="line"></span>
+      <span class="badge badge-good">Normalizada</span>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card full">
+        <div class="chart-title">Transaminasas</div>
+        <div class="chart-legend">
+          <span><i style="background:#EA580C"></i> GPT / ALT</span>
+          <span><i style="background:#2563EB"></i> GOT / AST</span>
+          <span style="font-style: italic;">Límite: 50 UI/l</span>
+        </div>
+        <div class="chart-wrap"><canvas id="c-hepato"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIROIDES Y OTROS -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Tiroides y vitaminas</h2>
+      <span class="line"></span>
+      <span class="badge badge-warn">Monitorear</span>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">Vitamina B12</div>
+        <div class="chart-legend">
+          <span><i style="background:#7C3AED"></i> B12 (pg/ml)</span>
+          <span style="font-style: italic;">Normal: 180–914</span>
+        </div>
+        <div class="chart-wrap" style="height: 180px;"><canvas id="c-b12"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Vitamina D</div>
+        <div class="chart-legend">
+          <span><i style="background:#D97706"></i> 25-OH Vit D (ng/ml)</span>
+          <span style="font-style: italic;">Deseable: &gt;30</span>
+        </div>
+        <div class="chart-wrap" style="height: 180px;"><canvas id="c-vitd"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">TSH</div>
+        <div class="chart-legend">
+          <span><i style="background:#0D9488"></i> TSH (uUI/ml)</span>
+          <span style="font-style: italic;">Ref: 0.4–4.0</span>
+        </div>
+        <div class="chart-wrap" style="height: 180px;"><canvas id="c-tsh"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">T4 libre</div>
+        <div class="chart-legend">
+          <span><i style="background:#DB2777"></i> T4L (ng/dl)</span>
+          <span style="font-style: italic;">Ref: 0.8–1.76</span>
+        </div>
+        <div class="chart-wrap" style="height: 180px;"><canvas id="c-t4l"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLA RESUMEN COMPLETA -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Tabla resumen de valores</h2>
+      <span class="line"></span>
+    </div>
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Examen</th>
+            <th>Oct 24</th>
+            <th>Feb 25</th>
+            <th>Jun 25</th>
+            <th>Oct 25</th>
+            <th>Mar 26</th>
+            <th>Ref.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="exam-name">Glucemia (mg/dl)</td><td>104 <span class="flag flag-h">↑</span></td><td>109 <span class="flag flag-h">↑</span></td><td>113 <span class="flag flag-h">↑</span></td><td>117 <span class="flag flag-h">↑</span></td><td>98 <span class="flag flag-n">✓</span></td><td>74–100</td></tr>
+          <tr><td class="exam-name">HbA1c (%)</td><td>5.9 <span class="flag flag-h">↑</span></td><td>5.8</td><td>5.6</td><td>5.6</td><td>5.3</td><td>4.8–5.9</td></tr>
+          <tr><td class="exam-name">Insulina (uUI/ml)</td><td>23.9 <span class="flag flag-h">↑</span></td><td>—</td><td>25.4 <span class="flag flag-h">↑</span></td><td>25.8 <span class="flag flag-h">↑</span></td><td>5.8 <span class="flag flag-n">✓</span></td><td>2–14.5</td></tr>
+          <tr><td class="exam-name">HOMA</td><td>—</td><td>—</td><td>—</td><td>—</td><td>1.4</td><td>&lt;1.0 normal</td></tr>
+          <tr><td class="exam-name">Col. total (mg/dl)</td><td>211 <span class="flag flag-h">↑</span></td><td>148</td><td>192</td><td>176</td><td>193</td><td>&lt;200</td></tr>
+          <tr><td class="exam-name">LDL (mg/dl)</td><td>124</td><td>80 <span class="flag flag-n">✓</span></td><td>123</td><td>108</td><td>136 <span class="flag flag-l">borderline</span></td><td>&lt;130</td></tr>
+          <tr><td class="exam-name">HDL (mg/dl)</td><td>44</td><td>39 <span class="flag flag-l">↓</span></td><td>50 <span class="flag flag-n">✓</span></td><td>33 <span class="flag flag-l">↓</span></td><td>40</td><td>&gt;40</td></tr>
+          <tr><td class="exam-name">Triglicéridos (mg/dl)</td><td>119</td><td>146</td><td>97</td><td>197 <span class="flag flag-h">↑</span></td><td>93 <span class="flag flag-n">✓</span></td><td>&lt;150</td></tr>
+          <tr><td class="exam-name">GOT / AST (UI/l)</td><td>29</td><td>29</td><td>51 <span class="flag flag-h">↑</span></td><td>28</td><td>22</td><td>0–50</td></tr>
+          <tr><td class="exam-name">GPT / ALT (UI/l)</td><td>79 <span class="flag flag-h">↑</span></td><td>67 <span class="flag flag-h">↑</span></td><td>117 <span class="flag flag-h">↑↑</span></td><td>42</td><td>26 <span class="flag flag-n">✓</span></td><td>0–50</td></tr>
+          <tr><td class="exam-name">Creatinina (mg/dl)</td><td>—</td><td>0.94</td><td>0.9</td><td>—</td><td>0.98</td><td>0.7–1.3</td></tr>
+          <tr><td class="exam-name">Urea (mg/dl)</td><td>—</td><td>22</td><td>34</td><td>—</td><td>51 <span class="flag flag-h">↑</span></td><td>17–49</td></tr>
+          <tr><td class="exam-name">Ácido úrico (mg/dl)</td><td>—</td><td>—</td><td>5.2</td><td>—</td><td>3.3 <span class="flag flag-l">↓</span></td><td>3.5–7.2</td></tr>
+          <tr><td class="exam-name">TSH (uUI/ml)</td><td>—</td><td>2.63</td><td>—</td><td>—</td><td>2.00</td><td>0.4–4.0</td></tr>
+          <tr><td class="exam-name">T4 libre (ng/dl)</td><td>—</td><td>1.29</td><td>—</td><td>—</td><td>1.62</td><td>0.8–1.76</td></tr>
+          <tr><td class="exam-name">Vit B12 (pg/ml)</td><td>—</td><td>313</td><td>—</td><td>—</td><td>245</td><td>180–914</td></tr>
+          <tr><td class="exam-name">Vit D (ng/ml)</td><td>—</td><td>30</td><td>—</td><td>24 <span class="flag flag-l">insuf.</span></td><td>—</td><td>&gt;30</td></tr>
+          <tr><td class="exam-name">Ferritina (ng/ml)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>189.9</td><td>20–320</td></tr>
+          <tr><td class="exam-name">PCR (mg/l)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>1.7</td><td>0–5</td></tr>
+          <tr><td class="exam-name">PSA (ng/ml)</td><td>—</td><td>—</td><td>0.82</td><td>—</td><td>—</td><td>0–4</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DIAGNÓSTICO -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Interpretación y diagnóstico</h2>
+      <span class="line"></span>
+    </div>
+    <div class="diagnosis">
+      <h3>Síndrome metabólico con respuesta terapéutica excelente</h3>
+      <p>Entre octubre 2024 y octubre 2025, los análisis muestran un cuadro compatible con <strong>síndrome metabólico</strong>: insulinorresistencia marcada (insulina &gt;23 uUI/ml sostenida), glucemias en rango de prediabetes, HDL persistentemente bajo, triglicéridos fluctuantes y transaminasas elevadas sugestivas de esteatosis hepática no alcohólica (NAFLD).</p>
+      <p>Entre octubre 2025 y marzo 2026 se evidencia una <strong>mejoría drástica</strong>, probablemente por intervención farmacológica y/o cambios significativos en estilo de vida.</p>
+
+      <div style="margin-top: 20px;">
+        <div class="finding">
+          <div class="finding-icon good">✓</div>
+          <div>
+            <div class="finding-title">Insulina y glucemia — Normalización completa</div>
+            <div class="finding-desc">La insulina cayó de 25.8 a 5.8 uUI/ml (reducción del 78%). La glucemia entró en rango normal (98 mg/dl). HbA1c descendió progresivamente de 5.9% a 5.3%. HOMA en 1.4 (zona dudosa, pero lejos de insulinorresistencia franca).</div>
+          </div>
+        </div>
+        <div class="finding">
+          <div class="finding-icon good">✓</div>
+          <div>
+            <div class="finding-title">Hígado — Esteatosis hepática en resolución</div>
+            <div class="finding-desc">GPT pasó de un pico de 117 UI/l (Jun 25, más del doble del límite) a 26 UI/l (completamente normal). El patrón GPT &gt; GOT es característico de hígado graso asociado a insulinorresistencia. La normalización acompaña la mejoría metabólica general.</div>
+          </div>
+        </div>
+        <div class="finding">
+          <div class="finding-icon warn">!</div>
+          <div>
+            <div class="finding-title">Perfil lipídico — Mejoría parcial, aún a optimizar</div>
+            <div class="finding-desc">Triglicéridos mejoraron de 197 a 93 mg/dl (excelente). Sin embargo, HDL sigue en el límite (40 mg/dl) y LDL subió a 136 (borderline alto). El ratio Col Total/HDL de 4.8 indica riesgo cardiovascular a vigilar. Necesita ejercicio aeróbico regular y posible ajuste dietario.</div>
+          </div>
+        </div>
+        <div class="finding">
+          <div class="finding-icon warn">!</div>
+          <div>
+            <div class="finding-title">Vitamina B12 — Tendencia descendente</div>
+            <div class="finding-desc">Bajó de 313 a 245 pg/ml en un año. Dentro de rango normal pero acercándose a la zona baja. Si hay uso de metformina, es un efecto secundario conocido. Considerar suplementación y monitoreo.</div>
+          </div>
+        </div>
+        <div class="finding">
+          <div class="finding-icon warn">!</div>
+          <div>
+            <div class="finding-title">Vitamina D — Insuficiente</div>
+            <div class="finding-desc">Último valor disponible: 24 ng/ml (Oct 25), en rango insuficiente (10–30). Se recomienda suplementación y control.</div>
+          </div>
+        </div>
+        <div class="finding">
+          <div class="finding-icon good">✓</div>
+          <div>
+            <div class="finding-title">Tiroides, función renal, PSA — Normales</div>
+            <div class="finding-desc">TSH y T4L estables y normales. Creatinina y función renal sin alteraciones. PSA prostático en 0.82 ng/ml (excelente). PCR baja (sin inflamación sistémica).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    Los resultados deben ser interpretados por el médico tratante en el contexto de la historia clínica completa.<br>
+    Este informe fue generado automáticamente con fines informativos y no constituye diagnóstico médico.
+  </div>
+
+</div>
+
+<script>
+const labels = ['Oct 24','Feb 25','Jun 25','Oct 25','Mar 26'];
+const gridC = 'rgba(0,0,0,0.04)';
+const txtC = '#A8A29E';
+
+const base = (yMin, yMax, extra = {}) => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 800, easing: 'easeOutQuart' },
+  plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false, backgroundColor: '#1C1917', titleFont: { size: 12 }, bodyFont: { size: 12 }, padding: 10, cornerRadius: 8 } },
+  scales: {
+    x: { ticks: { color: txtC, font: { size: 11, family: 'DM Sans' } }, grid: { display: false }, border: { display: false } },
+    y: { min: yMin, max: yMax, ticks: { color: txtC, font: { size: 11, family: 'DM Sans' } }, grid: { color: gridC }, border: { display: false } },
+    ...extra
+  },
+  elements: { point: { radius: 5, hoverRadius: 7, borderWidth: 2, backgroundColor: '#fff' }, line: { tension: 0.35, borderWidth: 2.5 } }
+});
+
+const refLine = (val, color) => ({
+  type: 'line',
+  mode: 'horizontal',
+  scaleID: 'y',
+  value: val,
+  borderColor: color,
+  borderWidth: 1,
+  borderDash: [5, 4],
+});
+
+// Glucemia
+new Chart(document.getElementById('c-glucemia'), {
+  type: 'line',
+  data: { labels, datasets: [
+    { data: [104,109,113,117,98], borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.07)', fill: true, pointBackgroundColor: '#fff' }
+  ]},
+  options: base(85, 125)
+});
+
+// HbA1c
+new Chart(document.getElementById('c-hba1c'), {
+  type: 'line',
+  data: { labels, datasets: [
+    { data: [5.9,5.8,5.6,5.6,5.3], borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.07)', fill: true, pointBackgroundColor: '#fff' }
+  ]},
+  options: base(4.8, 6.2)
+});
+
+// Insulina + HOMA
+new Chart(document.getElementById('c-insulina'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Insulina', data: [23.9, null, 25.4, 25.8, 5.8], borderColor: '#EA580C', backgroundColor: 'rgba(234,88,12,0.07)', fill: true, spanGaps: true, pointBackgroundColor: '#fff' },
+      { label: 'HOMA', data: [null, null, null, null, 1.4], borderColor: '#7C3AED', backgroundColor: 'rgba(124,58,237,0.07)', fill: false, pointBackgroundColor: '#fff', pointRadius: 6, yAxisID: 'y1' }
+    ]
+  },
+  options: base(0, 30, {
+    y1: { min: 0, max: 8, position: 'right', title: { display: true, text: 'HOMA', color: txtC, font: { size: 11, family: 'DM Sans' } }, ticks: { color: txtC, font: { size: 11 } }, grid: { display: false }, border: { display: false } }
+  })
+});
+
+// Colesterol
+new Chart(document.getElementById('c-colesterol'), {
+  type: 'line',
+  data: { labels, datasets: [
+    { label: 'Total', data: [211,148,192,176,193], borderColor: '#7C3AED', fill: false, pointBackgroundColor: '#fff' },
+    { label: 'LDL', data: [124,80,123,108,136], borderColor: '#2563EB', fill: false, pointBackgroundColor: '#fff' },
+    { label: 'HDL', data: [44,39,50,33,40], borderColor: '#059669', fill: false, pointBackgroundColor: '#fff' }
+  ]},
+  options: base(20, 230)
+});
+
+// Triglicéridos
+new Chart(document.getElementById('c-tg'), {
+  type: 'bar',
+  data: { labels, datasets: [
+    { data: [119,146,97,197,93], backgroundColor: ['rgba(217,119,6,0.5)','rgba(217,119,6,0.5)','rgba(5,150,105,0.5)','rgba(220,38,38,0.5)','rgba(5,150,105,0.5)'], borderColor: ['#D97706','#D97706','#059669','#DC2626','#059669'], borderWidth: 1.5, borderRadius: 6 }
+  ]},
+  options: {
+    ...base(0, 220),
+    elements: { point: undefined, line: undefined }
+  }
+});
+
+// Hepatograma
+new Chart(document.getElementById('c-hepato'), {
+  type: 'line',
+  data: { labels, datasets: [
+    { label: 'GPT/ALT', data: [79,67,117,42,26], borderColor: '#EA580C', backgroundColor: 'rgba(234,88,12,0.07)', fill: true, pointBackgroundColor: '#fff' },
+    { label: 'GOT/AST', data: [29,29,51,28,22], borderColor: '#2563EB', fill: false, pointBackgroundColor: '#fff' }
+  ]},
+  options: base(0, 130)
+});
+
+// B12
+new Chart(document.getElementById('c-b12'), {
+  type: 'line',
+  data: { labels: ['Feb 25','Mar 26'], datasets: [
+    { data: [313,245], borderColor: '#7C3AED', backgroundColor: 'rgba(124,58,237,0.07)', fill: true, pointBackgroundColor: '#fff', pointRadius: 6 }
+  ]},
+  options: base(140, 400)
+});
+
+// Vit D
+new Chart(document.getElementById('c-vitd'), {
+  type: 'line',
+  data: { labels: ['Feb 25','Oct 25'], datasets: [
+    { data: [30,24], borderColor: '#D97706', backgroundColor: 'rgba(217,119,6,0.07)', fill: true, pointBackgroundColor: '#fff', pointRadius: 6 }
+  ]},
+  options: base(5, 45)
+});
+
+// TSH
+new Chart(document.getElementById('c-tsh'), {
+  type: 'line',
+  data: { labels: ['Feb 25','Mar 26'], datasets: [
+    { data: [2.63,2.00], borderColor: '#0D9488', backgroundColor: 'rgba(13,148,136,0.07)', fill: true, pointBackgroundColor: '#fff', pointRadius: 6 }
+  ]},
+  options: base(0, 5)
+});
+
+// T4L
+new Chart(document.getElementById('c-t4l'), {
+  type: 'line',
+  data: { labels: ['Feb 25','Mar 26'], datasets: [
+    { data: [1.29,1.62], borderColor: '#DB2777', backgroundColor: 'rgba(219,39,119,0.07)', fill: true, pointBackgroundColor: '#fff', pointRadius: 6 }
+  ]},
+  options: base(0.7, 2.0)
+});
+</script>
+
+</body>
+</html>
